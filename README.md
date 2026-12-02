@@ -1,6 +1,6 @@
 # JiT reproduction — "Back to Basics: Let Denoising Generative Models Denoise"
 
-A from-scratch, small-scale, **CPU-only** reproduction of
+A from-scratch, small-scale, **CPU-only** reproduction (full write-up: [REPORT.md](REPORT.md)) of
 
 > Tianhong Li and Kaiming He. *Back to Basics: Let Denoising Generative Models Denoise.* CVPR 2026.
 > [arXiv:2511.13720](https://arxiv.org/abs/2511.13720) · [official code](https://github.com/LTH14/JiT)
@@ -21,7 +21,7 @@ VAE, or pretraining. With ε- or v-prediction, the same model fails catastrophic
 | Paper experiment | Here | Status |
 |---|---|---|
 | Fig. 2 toy: 2-D data hidden in D-dim space (D = 2, 8, 16, 512), x / ε / v prediction | Same setup (5-layer 256-wide ReLU MLP, v-loss, random orthonormal projection), 2-D spiral data | ✅ done |
-| Table 2: x / ε / v prediction at high patch-dim (ImageNet-256, p=16, 768-d) vs. low patch-dim (ImageNet-64, p=4, 48-d) | CIFAR-10 upsampled to 128 px with p=16 (768-d) vs. native 32 px with p=4 (48-d); both have 64 tokens | see `results/summary.md` |
+| Table 2: x / ε / v prediction at high patch-dim (ImageNet-256, p=16, 768-d) vs. low patch-dim (ImageNet-64, p=4, 48-d) | CIFAR-10 upsampled to 128 px with p=16 (768-d) vs. native 32 px with p=4 (48-d); both have 64 tokens | ✅ main effect reproduced, see [REPORT.md](REPORT.md) |
 | JiT architecture | Reimplemented in `jit/model.py`: bottleneck patch embed, adaLN-Zero, SwiGLU, RMSNorm, qk-norm, 2-D RoPE, in-context class tokens | ✅ |
 | Training / sampling | Logit-normal t (μ=−0.8, σ=0.8), v-loss with x-pred, clip 1−t at 0.05, AdamW(0.9, 0.95), EMA, label-drop 0.1, CFG, 50-step Heun | ✅ |
 
