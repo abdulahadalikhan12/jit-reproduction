@@ -59,6 +59,7 @@ def main():
     ap.add_argument("--out", default="results/cifar")
     ap.add_argument("--device", default="cuda" if torch.cuda.is_available() else "cpu")
     ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--save_every", type=int, default=250, help="checkpoint interval for resuming")
     args = ap.parse_args()
 
     torch.manual_seed(args.seed)
@@ -79,8 +80,15 @@ def main():
     sched = torch.optim.lr_scheduler.LambdaLR(opt, lambda s: min(1.0, (s + 1) / warm))  # warmup then constant
     print(f"{name}: {sum(p.numel() for p in net.parameters())/1e6:.2f}M params, device={dev}", flush=True)
 
-    log, t0 = [], time.time()
-    for step in range(1, args.steps + 1):
+    log, t0, start = [], time.time(), 1
+    state_path = os.path.join(out, "state.pt")
+    if os.path.exists(state_path):  # resume an interrupted run
+        st = torch.load(state_path, map_location="cpu")
+        net.load_state_dict(st["model"]); ema.load_state_dict(st["ema"])
+        opt.load_state_dict(st["opt"]); sched.load_state_dict(st["sched"])
+        torch.set_rng_state(st["rng"]); log = st["log"]; start = st["step"] + 1
+        print(f"resumed from step {st['step']}", flush=True)
+    for step in range(start, args.steps + 1):
         idx = torch.randint(0, X.shape[0], (args.batch,))
         x, y = prep(X[idx], cfg["img_size"]).to(dev), Y[idx].to(dev)
         loss = den(x, y)
@@ -94,6 +102,11 @@ def main():
         if step % 100 == 0 or step == 1:
             log.append({"step": step, "loss": loss.item(), "sec": time.time() - t0})
             print(f"step {step} loss {loss.item():.4f} ({time.time()-t0:.0f}s)", flush=True)
+        if step % args.save_every == 0:
+            torch.save({"model": net.state_dict(), "ema": ema.state_dict(), "opt": opt.state_dict(),
+                        "sched": sched.state_dict(), "rng": torch.get_rng_state(), "log": log, "step": step},
+                       state_path + ".tmp")
+            os.replace(state_path + ".tmp", state_path)
 
     torch.save({"args": vars(args), "model": net.state_dict(), "ema": ema.state_dict()}, os.path.join(out, "ckpt.pt"))
     with open(os.path.join(out, "train_log.json"), "w") as f:
