@@ -23,15 +23,14 @@ def main():
         lines.append("")
 
     lines += ["## CIFAR-10 ablation (v-loss; FID-1K vs CIFAR-10 train, ours) vs paper (FID-50K, ImageNet)", "",
-              "| setting | patch dim | prediction | ours FID | paper FID |", "|---|---|---|---|---|"]
+              "| setting | patch dim | prediction | ours FID (CFG 2.0) | ours FID (no CFG) | paper FID |",
+              "|---|---|---|---|---|---|"]
     for setting, pdim in [("high", 768), ("low", 48)]:
         for p in ["x", "eps", "v"]:
             f = f"results/cifar/{setting}_{p}pred_vloss/fid.json"
-            ours = "-"
-            if os.path.exists(f):
-                d = json.load(open(f))
-                ours = f"{list(d.values())[-1]:.1f}"
-            lines.append(f"| {setting} | {pdim} | {p} | {ours} | {PAPER[setting][p]} |")
+            d = json.load(open(f)) if os.path.exists(f) else {}
+            g = lambda k: f"{d[k]:.1f}" if k in d else "-"
+            lines.append(f"| {setting} | {pdim} | {p} | {g('cfg2.0_n1000_steps25')} | {g('cfg1.0_n1000_steps25')} | {PAPER[setting][p]} |")
     out = "\n".join(lines) + "\n"
     open("results/summary.md", "w").write(out)
     print(out)
